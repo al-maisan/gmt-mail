@@ -26,7 +26,7 @@ trap 'rm -rf "$TMP"' EXIT
 # A copy of the scripts in a scratch repo, so the tree checks see a known state.
 git init -q "$TMP/r" && mkdir "$TMP/r/scripts" && cp "$SRC"/scripts/release-{check,key}.sh "$TMP/r/scripts/"
 git -C "$TMP/r" add . && git -C "$TMP/r" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm init
-git -C "$TMP/r" tag v1.2.3
+git -C "$TMP/r" -c tag.gpgsign=false tag v1.2.3  # unsigned, whatever the user config says
 rc() { "$TMP/r/scripts/release-check.sh" "$@" 2>&1; }
 check "needs a tag" "release-check: usage: $TMP/r/scripts/release-check.sh [pre|post] TAG" "$(rc)"
 check "rejects an unknown phase" "release-check: usage: $TMP/r/scripts/release-check.sh [pre|post] TAG" "$(rc later v1.2.3)"
