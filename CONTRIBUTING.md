@@ -28,8 +28,8 @@ CI runs `make ci` (gofmt, `make lint`, `make test`, `make test-pkg`,
 `go-ci.yml`. Run `make ci` before pushing.
 
 Dependency updates: Dependabot PRs and the `deps` workflow (govulncheck, Go
-patch releases, a build with the Go of Ubuntu 26.04 and Fedora 44/45, Telegram
-alerts) follow [al-maisan/ci](https://github.com/al-maisan/ci#process).
+patch releases, a build with the Go of Ubuntu 26.04 and Fedora 44/45; failures
+in the daily Telegram digest) follow [al-maisan/ci](https://github.com/al-maisan/ci#process).
 `deps / distro-go` fails a dep bump whose go.mod needs a newer Go than the
 PPA/COPR builders have.
 
