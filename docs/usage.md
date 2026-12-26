@@ -19,7 +19,7 @@ SMTP credentials are read from environment variables. If a `.env` file exists in
     SENDER_EMAIL=your-email@gmail.com
     SENDER_PASSWORD=your-app-password
 
-Variables already set in the environment win over `.env`. So run gmt-mail only in a directory whose `.env` you trust: with `SENDER_PASSWORD` exported in your shell, someone else's `.env` setting `SMTP_HOST` would get your password.
+Variables already set in the environment win over `.env`. Use only a `.env` you fully trust (not one from a cloned repo or a shared folder): it can set any variable the environment does not already have, not just the four above. Someone else's `.env` can set `SMTP_HOST` and get your password, or set `SSL_CERT_FILE` and change which certificates TLS trusts, even if you exported all four SMTP variables. Loading only the four SMTP variables from `.env` is [issue #125](https://github.com/al-maisan/gmt-mail/issues/125).
 
 `SENDER_EMAIL` and `SENDER_PASSWORD` are used for SMTP authentication. The `from` key in the config file sets what recipients see as the sender; the two can differ if your mail server allows it.
 
@@ -166,16 +166,16 @@ HTML in the template is left out of the HTML part, and `javascript:` links in th
 
 ## Sending
 
-Progress is shown as `[1/N]` for each message. Temporary send failures are retried (`-retries`, `-retry-delay`); a permanent (5xx) rejection is not. If the server drops the connection mid-batch (e.g. an idle timeout or a per-connection message cap), it is re-established before the next attempt, so the rest of the batch is not lost. `-delay` waits between messages. Large attachments over slow links may need a higher `-timeout`.
+Progress is shown as `[1/N]` for each message. Temporary send failures are retried (`-retries`, `-retry-delay`); a permanent (5xx) rejection is not. If the server drops the connection mid-batch (e.g. an idle timeout or a per-connection message cap), it is re-established before a retry, so the rest of the batch is not lost as long as `-retries` is 1 or more. With `-retries 0` a drop between two messages is not repaired, so the messages after it fail (exit 4). One case reconnects whatever `-retries` is: if the connection drops after a message's data was sent but before the server's reply, that message is reported as `may have been delivered, not retried` and counts as failed, and `gmt-mail` reconnects for the next one. `-delay` waits between messages. Large attachments over slow links may need a higher `-timeout`.
 
 ## Exit codes
 
 | Code | Meaning                                 |
 |------|-----------------------------------------|
 | 0    | Success                                 |
-| 1    | Usage error (missing or invalid flags)  |
-| 2    | Config or template file error           |
-| 3    | SMTP connection error                   |
+| 1    | Usage error: `-config-path` or `-template-path` is missing, `-retries`, `-delay` or `-retry-delay` is negative, or `-timeout` is not above 0 |
+| 2    | Unknown flag or a flag value that can't be parsed (e.g. `-retries abc`); config, recipients CSV, template or attachment file error |
+| 3    | SMTP error: connection or login failed, or an SMTP variable is missing or invalid |
 | 4    | One or more emails failed to send       |
 
 ## CLI reference
