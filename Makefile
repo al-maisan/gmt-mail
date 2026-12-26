@@ -30,8 +30,9 @@ MAN_OUT  := $(BUILD_ROOT)/man/gmt-mail.1
 DIST_DIR    := $(BUILD_ROOT)/dist/$(VERSION)
 SIGNING_KEY ?= $(shell git config user.signingkey)
 # Official Go toolchain of the release builds, so anyone can rebuild the same
-# archives. Bump it with Go patch releases.
-RELEASE_GO ?= go1.26.12
+# archives: .go-version. Bump it with Go patch releases (the deps workflow fails
+# when one is out).
+RELEASE_GO ?= go$(shell cat .go-version)
 # A stable version (X.Y.Z) also gets .deb packages and the container image.
 STABLE := $(shell echo '$(VERSION)' | grep -xE '[0-9]+\.[0-9]+\.[0-9]+')
 # Container image of the archives in DIST_DIR, as an OCI layout.
