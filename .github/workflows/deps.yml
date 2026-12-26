@@ -12,9 +12,13 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: deps-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   deps:
-    uses: al-maisan/ci/.github/workflows/go-deps.yml@7479095fb276e75ce302e634818369c07c88562c # v1.2.1
+    uses: al-maisan/ci/.github/workflows/go-deps.yml@612caf42fe97d6c780bbd92071dcb59d98b05bfc # v1.3.0
     with:
       distro-images: '["ubuntu:26.04", "fedora:44", "fedora:45"]'
       heartbeat: ${{ github.event.schedule == '41 7 * * 1' }}
