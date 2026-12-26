@@ -22,8 +22,10 @@ make test-image    # builds and runs a test container image; skipped without pod
 make man           # renders the man page for viewing
 ```
 
-CI runs `make vet`, golangci-lint, `make test`, `make test-pkg` and
-`make build` on every pull request, with the release Go toolchain (`RELEASE_GO`).
+CI runs `make ci` (gofmt, `make lint`, `make test`, `make test-pkg`,
+`make build`) on every pull request, with the release Go toolchain
+(`RELEASE_GO`), through [al-maisan/ci](https://github.com/al-maisan/ci)'s
+`go-ci.yml`. Run `make ci` before pushing.
 
 Dependency updates: Dependabot PRs and the `deps` workflow (govulncheck, Go
 patch releases, a build with the Go of Ubuntu 26.04 and Fedora 44/45, Telegram
@@ -31,7 +33,7 @@ alerts) follow [al-maisan/ci](https://github.com/al-maisan/ci#process).
 `deps / distro-go` fails a dep bump whose go.mod needs a newer Go than the
 PPA/COPR builders have.
 
-All targets: `all`, `build`, `test`, `vet`, `lint`, `fmt`, `install`, `vendor`, `clean`, `srpm`, `copr`, `ppa`, `test-ppa`, `test-copr`, `man`, `test-man`, `tag`, `dist`, `test-dist`, `release`, `brew`, `test-brew`, `doc-version`, `test-release`, `test-pkg`, `image`, `push-image`, `test-image`, `print-release-go`, `publish`.
+All targets: `all`, `build`, `test`, `vet`, `lint`, `fmt`, `install`, `vendor`, `clean`, `srpm`, `copr`, `ppa`, `test-ppa`, `test-copr`, `man`, `test-man`, `tag`, `dist`, `test-dist`, `release`, `brew`, `test-brew`, `doc-version`, `test-release`, `test-pkg`, `image`, `push-image`, `test-image`, `print-release-go`, `publish`, `fmt-check`, `ci`.
 
 A new flag also goes into the man page, `gmt-mail.1`, and the CLI reference
 in `docs/usage.md`. New behaviour comes with tests, and docs change in the same

@@ -62,7 +62,7 @@ MAN_DATE := $(or $(shell git log -1 --format=%cs $(TAG) 2>/dev/null),$(DATE))
 # The tag's commit, as `make dist` embeds it (it builds HEAD == TAG).
 TAG_COMMIT := $(or $(shell git rev-parse -q --verify --short=7 '$(TAG)^{commit}' 2>/dev/null),unknown)
 
-.PHONY: all build test vet lint fmt install clean srpm vendor tag release dist test-dist copr ppa brew test-ppa test-copr test-brew gen-spec man test-man doc-version test-release test-pkg image push-image test-image print-release-go
+.PHONY: all build test vet lint fmt install clean srpm vendor tag release dist test-dist copr ppa brew test-ppa test-copr test-brew gen-spec man test-man doc-version test-release test-pkg image push-image test-image print-release-go fmt-check ci
 
 all: test lint build
 
@@ -70,13 +70,21 @@ build:
 	go build -ldflags "$(LDFLAGS)" -o $(BINARY) .
 
 test:
-	go test ./...
+	go test -race ./...
 
 vet:
 	go vet ./...
 
 lint: vet
 	golangci-lint run ./...
+
+fmt-check:
+	test -z "$$(gofmt -l $$(git ls-files '*.go'))" || { gofmt -l $$(git ls-files '*.go'); exit 1; }
+
+# What CI runs (al-maisan/ci go-ci.yml; needs golangci-lint, dpkg-deb and the
+# git tags): no network, no signing.
+ci: fmt-check lint test test-pkg build
+	./$(BINARY) -version
 
 fmt:
 	gofmt -w .
