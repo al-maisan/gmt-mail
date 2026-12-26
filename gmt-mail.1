@@ -108,7 +108,13 @@ Default is no delay.
 .TP
 .BI \-retries " n"
 Maximum number of retry attempts per failed send. Default is 1.
-Set to 0 to disable retries.
+Set to 0 to disable retries; a connection dropped between two messages is
+then not re-established, and the messages after the drop fail.
+If it drops after a message's data was sent but before the server's reply,
+that message is reported as "may have been delivered, not retried" and the
+connection is re-established for the next one, whatever
+.I n
+is.
 .TP
 .BI \-retry\-delay " duration"
 Backoff duration between retries (e.g.,
@@ -341,13 +347,15 @@ variables take precedence over
 values).
 Run it only where you trust the
 .BR .env :
-with
-.B SENDER_PASSWORD
-exported, a
+it can set any variable the environment does not already have.
+A
 .B .env
-that sets
+from someone else can set
 .B SMTP_HOST
-would get your password.
+and get your password, or set
+.B SSL_CERT_FILE
+and change which certificates TLS trusts, even with all four SMTP variables
+exported.
 .TP
 .B SMTP_HOST
 SMTP server hostname (e.g.,
@@ -384,11 +392,20 @@ Port 465 uses implicit TLS (SMTPS); any other port requires STARTTLS.
 Success. All emails sent or dry-run completed.
 .TP
 .B 1
-Usage error. Missing required flags.
+Usage error. A required flag is missing, a negative
+.BR \-retries ,
+.B \-delay
+or
+.BR \-retry\-delay ,
+or a
+.B \-timeout
+that is not above 0.
 .TP
 .B 2
-Configuration or template file error (missing, unreadable, invalid, or
-no recipients found).
+Configuration, recipients CSV, template or attachment file error (missing,
+unreadable, invalid, or no recipients found). Also an unknown flag or a flag
+value that cannot be parsed (e.g.
+.BR "\-retries abc" ).
 .TP
 .B 3
 SMTP connection error (missing or invalid credentials, connection failure).
