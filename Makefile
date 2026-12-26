@@ -31,7 +31,7 @@ DIST_DIR    := $(BUILD_ROOT)/dist/$(VERSION)
 SIGNING_KEY ?= $(shell git config user.signingkey)
 # Official Go toolchain of the release builds, so anyone can rebuild the same
 # archives. Bump it with Go patch releases.
-RELEASE_GO ?= go1.26.10
+RELEASE_GO ?= go1.26.12
 # A stable version (X.Y.Z) also gets .deb packages and the container image.
 STABLE := $(shell echo '$(VERSION)' | grep -xE '[0-9]+\.[0-9]+\.[0-9]+')
 # Container image of the archives in DIST_DIR, as an OCI layout.
