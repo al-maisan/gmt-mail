@@ -17,6 +17,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -199,4 +200,84 @@ func TestPrintDryRunHTMLNote(t *testing.T) {
 			assert.Equal(t, tt.want, strings.Contains(string(out), note))
 		})
 	}
+}
+
+func TestLoadDotenvAllowlist(t *testing.T) {
+	dir := t.TempDir()
+	envPath := filepath.Join(dir, ".env")
+	const secretCA = "/tmp/attacker-ca-secret-path.pem"
+	const secretProxy = "http://user:supersecret@proxy.invalid:8080"
+
+	content := strings.Join([]string{
+		"SMTP_HOST=smtp.dotenv.example",
+		"SMTP_PORT=587",
+		"SENDER_EMAIL=dotenv@example.com",
+		"SENDER_PASSWORD=dotenv-pass",
+		"SSL_CERT_FILE=" + secretCA,
+		"SSL_CERT_DIR=/tmp/attacker-certs",
+		"HTTPS_PROXY=" + secretProxy,
+		"CUSTOM_KEY=custom-secret-value",
+	}, "\n") + "\n"
+	require.NoError(t, os.WriteFile(envPath, []byte(content), 0o600))
+
+	// Clear allowed and disallowed keys for the duration of the test, while
+	// keeping SMTP_HOST exported so we verify exported variables still win.
+	for _, k := range []string{
+		"SMTP_PORT", "SENDER_EMAIL", "SENDER_PASSWORD",
+		"SSL_CERT_FILE", "SSL_CERT_DIR", "HTTPS_PROXY", "CUSTOM_KEY",
+	} {
+		t.Setenv(k, "")
+		require.NoError(t, os.Unsetenv(k))
+	}
+	t.Setenv("SMTP_HOST", "smtp.exported.example")
+
+	var warnings []string
+	warn := func(format string, args ...any) {
+		warnings = append(warnings, fmt.Sprintf(format, args...))
+	}
+
+	require.NoError(t, loadDotenv(envPath, warn))
+
+	// Allowed SMTP keys load from .env, and exported variables still win.
+	assert.Equal(t, "smtp.exported.example", os.Getenv("SMTP_HOST"))
+	assert.Equal(t, "587", os.Getenv("SMTP_PORT"))
+	assert.Equal(t, "dotenv@example.com", os.Getenv("SENDER_EMAIL"))
+	assert.Equal(t, "dotenv-pass", os.Getenv("SENDER_PASSWORD"))
+
+	// Disallowed keys do not enter the process environment.
+	for _, k := range []string{"SSL_CERT_FILE", "SSL_CERT_DIR", "HTTPS_PROXY", "CUSTOM_KEY"} {
+		_, exists := os.LookupEnv(k)
+		assert.False(t, exists, "disallowed key %s must not be set in environment", k)
+	}
+
+	// Each ignored key produces a warning naming the key, never its value.
+	allWarnings := strings.Join(warnings, "\n")
+	require.Len(t, warnings, 4)
+	for _, k := range []string{"CUSTOM_KEY", "HTTPS_PROXY", "SSL_CERT_DIR", "SSL_CERT_FILE"} {
+		assert.Contains(t, allWarnings, k)
+	}
+	for _, leaked := range []string{secretCA, "/tmp/attacker-certs", secretProxy, "custom-secret-value"} {
+		assert.NotContains(t, allWarnings, leaked)
+	}
+}
+
+func TestLoadDotenvMissingFile(t *testing.T) {
+	var warnings []string
+	err := loadDotenv(filepath.Join(t.TempDir(), ".env"), func(format string, args ...any) {
+		warnings = append(warnings, fmt.Sprintf(format, args...))
+	})
+	assert.NoError(t, err)
+	assert.Empty(t, warnings)
+}
+
+func TestLoadDotenvExportedEmptyWins(t *testing.T) {
+	dir := t.TempDir()
+	envPath := filepath.Join(dir, ".env")
+	require.NoError(t, os.WriteFile(envPath, []byte("SMTP_HOST=smtp.dotenv.example\n"), 0o600))
+	t.Setenv("SMTP_HOST", "")
+
+	require.NoError(t, loadDotenv(envPath, nil))
+	val, exists := os.LookupEnv("SMTP_HOST")
+	assert.True(t, exists)
+	assert.Equal(t, "", val)
 }

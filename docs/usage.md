@@ -19,7 +19,7 @@ SMTP credentials are read from environment variables. If a `.env` file exists in
     SENDER_EMAIL=your-email@gmail.com
     SENDER_PASSWORD=your-app-password
 
-Variables already set in the environment win over `.env`. Use only a `.env` you fully trust (not one from a cloned repo or a shared folder): it can set any variable the environment does not already have, not just the four above. Someone else's `.env` can set `SMTP_HOST` and get your password, or set `SSL_CERT_FILE` and change which certificates TLS trusts, even if you exported all four SMTP variables. Loading only the four SMTP variables from `.env` is [issue #125](https://github.com/al-maisan/gmt-mail/issues/125).
+Only the four SMTP variables above are loaded from `.env`; any other key (such as `SSL_CERT_FILE`, `SSL_CERT_DIR`, or `HTTPS_PROXY`) is ignored with a warning naming the key (never its value). Variables already set in the environment win over `.env`. Still use only a `.env` you trust (not one from a cloned repo or a shared folder): if `SMTP_HOST` is not already exported in your environment, someone else's `.env` could point it at another server and receive your password.
 
 `SENDER_EMAIL` and `SENDER_PASSWORD` are used for SMTP authentication. The `from` key in the config file sets what recipients see as the sender; the two can differ if your mail server allows it.
 

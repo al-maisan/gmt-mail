@@ -341,21 +341,24 @@ its value would be lost.
 SMTP credentials are loaded from environment variables.
 If a
 .B .env
-file exists in the working directory, it is loaded automatically (environment
-variables take precedence over
+file exists in the working directory, only the four SMTP variables below are
+loaded from it (environment variables already set take precedence over
 .B .env
 values).
-Run it only where you trust the
-.BR .env :
-it can set any variable the environment does not already have.
-A
+Any other key in
 .B .env
-from someone else can set
-.B SMTP_HOST
-and get your password, or set
+(such as
 .B SSL_CERT_FILE
-and change which certificates TLS trusts, even with all four SMTP variables
-exported.
+or
+.BR HTTPS_PROXY )
+is ignored with a warning that names the key, never its value.
+Still run it only where you trust the
+.BR .env :
+if
+.B SMTP_HOST
+is not exported in the environment, someone else's
+.B .env
+can set it and receive your password.
 .TP
 .B SMTP_HOST
 SMTP server hostname (e.g.,

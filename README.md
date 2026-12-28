@@ -175,7 +175,7 @@ Exit codes, for scripts and CI:
 
 ## Configuration
 
-**SMTP account**: four environment variables, all required for sending. A `.env` file in the working directory is loaded if it exists; variables already set in the environment win over it.
+**SMTP account**: four environment variables, all required for sending. A `.env` file in the working directory is loaded if it exists; only these four variables are loaded from it (any other key is ignored with a warning), and variables already set in the environment win over it.
 
 | Variable | Value |
 |----------|-------|
@@ -231,7 +231,7 @@ flowchart LR
 
 - **TLS always.** Port 465 uses implicit TLS, every other port must offer STARTTLS. There is no plaintext fallback and no flag to switch certificate checks off.
 - **Credentials stay out of files you share.** They come from the environment or `.env` only, never from the config file or a flag. Keep `.env` out of version control.
-- **Trust the `.env` of the directory you run in.** Use only a `.env` you fully trust (not one from a cloned repo or a shared folder): it can set any variable the environment does not already have, not just the four above. Someone else's `.env` can set `SMTP_HOST` and get your password, or set `SSL_CERT_FILE` and change which certificates TLS trusts, even if you exported all four SMTP variables. Loading only the four SMTP variables from `.env` is [issue #125](https://github.com/al-maisan/gmt-mail/issues/125).
+- **Only SMTP variables are loaded from `.env`.** Any other key in `.env` (such as `SSL_CERT_FILE`, `SSL_CERT_DIR` or `HTTPS_PROXY`) is ignored with a warning that names the key but never its value, and exported environment variables always win. Still use only a `.env` you trust (not one from a cloned repo or a shared folder): if you have not exported `SMTP_HOST`, someone else's `.env` can point it at their server and receive your password.
 - **A CSV cannot attach your files by default.** Its attachment columns are rejected unless you pass `-csv-attachments`. Run `-dry-run` on a CSV from someone else before sending.
 - **Values are data, not markup.** With `-markdown`, a recipient's value never becomes Markdown or HTML in the HTML part.
 - Login uses SMTP AUTH PLAIN (inside TLS) only. A server that doesn't offer it fails the connection (exit code 3).

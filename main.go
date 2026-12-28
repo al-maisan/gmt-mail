@@ -17,6 +17,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -24,6 +25,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -101,7 +103,7 @@ func requireFlag(value, name string) {
 func main() {
 	log.SetFlags(0)
 
-	if err := godotenv.Load(); err != nil && !os.IsNotExist(err) {
+	if err := loadDotenv(".env", log.Printf); err != nil {
 		log.Printf("Warning: failed to load .env file: %v", err)
 	}
 
@@ -223,6 +225,56 @@ func main() {
 	if result.Failed > 0 {
 		os.Exit(exitSendFailure)
 	}
+}
+
+// allowedDotenvKeys restricts .env loading to the four SMTP variables the tool
+// reads, so an untrusted .env cannot inject unrelated process variables such as
+// SSL_CERT_FILE or HTTPS_PROXY.
+var allowedDotenvKeys = map[string]bool{
+	"SMTP_HOST":       true,
+	"SMTP_PORT":       true,
+	"SENDER_EMAIL":    true,
+	"SENDER_PASSWORD": true,
+}
+
+// loadDotenv reads path and applies only the allowed SMTP variables that are
+// not already present in the process environment. Any other key in the file is
+// ignored and reported via warn (naming only the key, never its value).
+func loadDotenv(path string, warn func(format string, args ...any)) error {
+	values, err := godotenv.Read(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+
+	var ignored []string
+	keys := make([]string, 0, len(values))
+	for k := range values {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+
+	for _, k := range keys {
+		if !allowedDotenvKeys[k] {
+			ignored = append(ignored, k)
+			continue
+		}
+		if _, exists := os.LookupEnv(k); exists {
+			continue
+		}
+		if err := os.Setenv(k, values[k]); err != nil {
+			return err
+		}
+	}
+
+	if warn != nil {
+		for _, k := range ignored {
+			warn("Warning: ignoring unsupported key %q in %s (only SMTP variables are loaded)", k, path)
+		}
+	}
+	return nil
 }
 
 // actionFlagCount returns how many mutually-exclusive action flags are set.
